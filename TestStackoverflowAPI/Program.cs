@@ -106,18 +106,53 @@ internal class Program
         string urlPage = "https://stackoverflow.com/questions?tab=Newest";
         string urlAPI = "https://api.stackexchange.com/2.3/questions?order=desc&sort=creation&site=stackoverflow";
 
-        String firstTitle = "";
-
-        /*
-                1/ Récupération du titre de la première question dans la page web
-        */
-
-        Console.WriteLine("----------------------------------------------------------------------");
-        Console.WriteLine("    1 / Récupération du titre de la première question dans la page ");
-        Console.WriteLine("----------------------------------------------------------------------");
-
         // Pour stocker la valeur du premier titre de la page
         string titrePremiereQuestionPage = "";
+        // Pour stocker la valeur du premier titre de l'API
+        String titrePremiereQuestionAPI = "";
+
+ 
+
+        /*
+         *  1/ Récupération du titre de la première question par l'API
+         */
+        Console.WriteLine("----------------------------------------------------------------------");
+        Console.WriteLine("    1/ Récupération du titre de la première question par l'API ");
+        Console.WriteLine("----------------------------------------------------------------------");
+
+        // Instancie une nouvelle requette http
+        HttpClient client = new HttpClient();
+        try
+        {
+            client.DefaultRequestHeaders.Add("User-Agent", "MyApp/1.0");
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+            // Récupère la réponse HTTP
+            HttpResponseMessage response = await client.GetAsync(urlAPI);
+            // Déclenche une exception si le status code est OK
+            response.EnsureSuccessStatusCode();
+            // Récupère le body de la réponse dans ujne chaine
+            string responseBody = await response.Content.ReadAsStringAsync();
+            // Désérialise dans le classe 
+            var obj = JsonSerializer.Deserialize<Apistackexchange>(responseBody);
+            titrePremiereQuestionAPI = obj.Items[0].Title.ToString();
+            Console.WriteLine("Titre de la première question remonté par l'API = ");
+            Console.ForegroundColor = ConsoleColor.DarkYellow;
+            Console.WriteLine(titrePremiereQuestionAPI + "\n");
+            Console.ResetColor();
+        }
+        catch (HttpRequestException e)
+        {
+            Console.WriteLine($"Une exception a été levée ! Message: {e.Message}");
+        }
+
+        /*
+         2/ Récupération du titre de la première question dans la page web
+ */
+
+        Console.WriteLine("----------------------------------------------------------------------");
+        Console.WriteLine("    2 / Récupération du titre de la première question dans la page ");
+        Console.WriteLine("----------------------------------------------------------------------");
+
         try
         {
             // Instancie une nouvelle page
@@ -141,45 +176,13 @@ internal class Program
 
 
         /*
-         *  2/ Récupération du titre de la première question par l'API
-         */
-        Console.WriteLine("----------------------------------------------------------------------");
-        Console.WriteLine("    2/ Récupération du titre de la première question par l'API ");
-        Console.WriteLine("----------------------------------------------------------------------");
-
-        // Instancie une nouvelle requette http
-        HttpClient client = new HttpClient();
-        try
-        {
-            client.DefaultRequestHeaders.Add("User-Agent", "MyApp/1.0");
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-            // Récupère la réponse HTTP
-            HttpResponseMessage response = await client.GetAsync(urlAPI);
-            // Déclenche une exception si le status code est OK
-            response.EnsureSuccessStatusCode();
-            // Récupère le body de la réponse dans ujne chaine
-            string responseBody = await response.Content.ReadAsStringAsync();
-            // Désérialise dans le classe 
-            var obj = JsonSerializer.Deserialize<Apistackexchange>(responseBody);
-            firstTitle = obj.Items[0].Title.ToString();
-            Console.WriteLine("Titre de la première question remonté par l'API = ");
-            Console.ForegroundColor = ConsoleColor.DarkYellow;
-            Console.WriteLine(firstTitle + "\n");
-            Console.ResetColor();
-        }
-        catch (HttpRequestException e)
-        {
-            Console.WriteLine($"Une exception a été levée ! Message: {e.Message}");
-        }
-
-        /*
          *      Teste l'égalité entre la page et l'API
          */
         Console.WriteLine("----------------------------------------------------------------------");
-        Console.WriteLine("    3/ Test de l'égalité entre la page et l'API");
+        Console.WriteLine("    3/ Test de l'égalité entre l'API et la page");
         Console.WriteLine("----------------------------------------------------------------------");
 
-        if (titrePremiereQuestionPage == firstTitle)
+        if (titrePremiereQuestionPage == titrePremiereQuestionAPI)
         {
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine("Page et API = OK \n");
